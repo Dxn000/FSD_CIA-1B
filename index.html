@@ -171,6 +171,11 @@
 
                 <!-- Right Actions -->
                 <div class="flex items-center gap-2.5">
+                    <button id="btn-fullscreen" type="button" title="Enter fullscreen"
+                        class="p-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-600 transition-colors"
+                        aria-label="Toggle fullscreen">
+                        <i id="fullscreen-icon" data-lucide="maximize-2" class="w-5 h-5"></i>
+                    </button>
                     <!-- Cart -->
                     <button id="btn-cart-open"
                         class="relative p-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-600 transition-colors">
@@ -1378,6 +1383,25 @@
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             lucide.createIcons();
+
+            function bindHoverClasses(root = document) {
+                root.querySelectorAll("*").forEach((element) => {
+                    const hoverClasses = Array.from(element.classList).filter((cls) => cls.startsWith("hover:"));
+                    if (!hoverClasses.length) return;
+
+                    const activeClasses = hoverClasses.map((cls) => cls.slice(6));
+                    hoverClasses.forEach((cls) => element.classList.remove(cls));
+
+                    element.addEventListener("mouseenter", () => {
+                        element.classList.add(...activeClasses);
+                    });
+                    element.addEventListener("mouseleave", () => {
+                        element.classList.remove(...activeClasses);
+                    });
+                });
+            }
+
+            bindHoverClasses();
             requestNotificationPermission();
 
             // ── MOBILE DRAWER ──
@@ -1560,6 +1584,33 @@
             const cartAddress = document.getElementById("cart-address");
             const headerLocationBtn = document.getElementById("header-location-btn");
             const cartLocateBtn = document.getElementById("btn-cart-locate");
+            const fullscreenBtn = document.getElementById("btn-fullscreen");
+            const fullscreenIcon = document.getElementById("fullscreen-icon");
+
+            function updateFullscreenButton() {
+                if (!fullscreenBtn || !fullscreenIcon) return;
+                const isFullscreen = Boolean(document.fullscreenElement);
+                fullscreenBtn.title = isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
+                fullscreenBtn.setAttribute("aria-label", isFullscreen ? "Exit fullscreen" : "Enter fullscreen");
+                fullscreenIcon.setAttribute("data-lucide", isFullscreen ? "minimize-2" : "maximize-2");
+                lucide.createIcons();
+            }
+
+            async function toggleFullscreen() {
+                try {
+                    if (!document.fullscreenElement) {
+                        await document.documentElement.requestFullscreen();
+                    } else {
+                        await document.exitFullscreen();
+                    }
+                } catch (error) {
+                    console.warn("Fullscreen toggle failed", error);
+                }
+            }
+
+            fullscreenBtn?.addEventListener("click", toggleFullscreen);
+            document.addEventListener("fullscreenchange", updateFullscreenButton);
+            updateFullscreenButton();
 
             headerLocationBtn?.addEventListener("click", () => geolocate(cartAddress));
             cartLocateBtn?.addEventListener("click", () => geolocate(cartAddress));
